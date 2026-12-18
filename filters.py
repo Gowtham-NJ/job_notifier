@@ -77,6 +77,15 @@ def evaluate_job(job: dict[str, Any], profile: dict[str, Any]) -> MatchResult:
     if exclusion:
         return MatchResult(False, -20, "rejected", classify_seniority(title), True, (exclusion,))
 
+    # Generic Python/HPC and software titles are not evidence of molecular research.
+    if profile.get("require_molecular_relevance", False) and not _hits(
+        f"{title} {description}", profile.get("molecular_relevance_terms", [])
+    ):
+        return MatchResult(
+            False, 0, "rejected", classify_seniority(title), True,
+            ("no molecular, electronic-structure or materials research signal",),
+        )
+
     hard_negative_hits = [
         term for term in profile.get("hard_negative_title_terms", [])
         if _normalise(term)
@@ -139,6 +148,12 @@ def evaluate_job(job: dict[str, Any], profile: dict[str, Any]) -> MatchResult:
         points = min(3, len(background_hits))
         score += points
         reasons.append(f"background fit: {', '.join(background_hits[:3])} (+{points})")
+
+    research_hits = _hits(f"{title} {description}", profile.get("priority_research_terms", []))
+    if research_hits:
+        points = min(6, 2 * len(research_hits))
+        score += points
+        reasons.append(f"research fit: {', '.join(research_hits[:3])} (+{points})")
 
     if negative_description_hits:
         points = min(6, 2 * len(negative_description_hits))

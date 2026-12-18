@@ -13,7 +13,7 @@ from catalog import catalog_science_jobs
 from config import ConfigError, load_json, validate_companies, validate_profile
 from db import init_db, job_exists, make_dedup_key, save_job
 from filters import MatchResult, clean_text, evaluate_job
-from notifiers import post_job, post_status, validate_telegram_config, validate_telegram_connection
+from notifiers import post_job, post_status, validate_telegram_connection
 from sources import fetch_jobs
 
 STATE_PATH = Path("bot_state.json")
@@ -99,6 +99,8 @@ def _seed_jobs(
 
 def run(args: argparse.Namespace) -> int:
     catalog_only = getattr(args, "catalog_only", False)
+    # Samples are previews even when --dry-run was omitted.
+    dry_run = args.dry_run or bool(args.sample)
     if catalog_only and (args.dry_run or args.sample):
         raise ConfigError("--catalog-only cannot be combined with --dry-run or --sample")
     profile = load_json(args.profile)
@@ -108,7 +110,6 @@ def run(args: argparse.Namespace) -> int:
 
     enabled_sources = [source for source in companies if source.get("enabled", True) is not False]
     if args.validate:
-        validate_telegram_config()
         disabled = len(companies) - len(enabled_sources)
         print(
             f"Configuration valid: {len(enabled_sources)} enabled sources, {disabled} disabled, "
@@ -120,7 +121,8 @@ def run(args: argparse.Namespace) -> int:
         print(validate_telegram_connection())
         return 0
 
-    init_db()
+    if not dry_run:
+        init_db()
     state = load_state()
     source_errors: list[str] = []
     fetched_jobs: list[dict[str, Any]] = []
@@ -149,7 +151,11 @@ def run(args: argparse.Namespace) -> int:
                 print(f"WARNING: {error}", file=sys.stderr)
                 log(f"ERROR | {error}")
 
-    persist_catalog = catalog_only or (not args.dry_run and not args.sample)
+        if not successful_source_keys:
+            print("ERROR: No job source succeeded; notifier state was not advanced.", file=sys.stderr)
+            return 1
+
+    persist_catalog = catalog_only or not dry_run
     catalogued = catalog_science_jobs(fetched_jobs, persist=persist_catalog)
     if persist_catalog:
         print(f"Science catalogue: stored or refreshed {catalogued} jobs")
@@ -183,10 +189,9 @@ def run(args: argparse.Namespace) -> int:
 
     now = dt.datetime.now(dt.timezone.utc).isoformat()
     initial_mode = profile.get("initial_run_mode", "seed")
-    first_real_run = not args.dry_run and not args.sample and not state.get("initialized", False)
+    first_real_run = not dry_run and not state.get("initialized", False)
     legacy_state_upgrade = (
-        not args.dry_run
-        and not args.sample
+        not dry_run
         and state.get("initialized", False)
         and "seeded_sources" not in state
     )
@@ -225,7 +230,7 @@ def run(args: argparse.Namespace) -> int:
     # treating every pre-existing vacancy on a newly configured board as a new alert.
     unseeded_source_keys: set[str] = set()
     newly_seeded_jobs = 0
-    if not args.dry_run and not args.sample:
+    if not dry_run:
         already_seeded = set(state.get("seeded_sources", []))
         unseeded_source_keys = successful_source_keys - already_seeded
         if unseeded_source_keys:
@@ -243,14 +248,15 @@ def run(args: argparse.Namespace) -> int:
     new_matches = [
         item
         for item in evaluated
-        if not job_exists(item[2])
-        and (args.dry_run or str(item[0].get("_source_key", "")) not in unseeded_source_keys)
+        if (dry_run or not job_exists(item[2]))
+        and (dry_run or str(item[0].get("_source_key", "")) not in unseeded_source_keys)
     ]
     max_posts = args.max_posts or int(profile.get("max_posts_per_run", 25))
     posted = 0
+    delivery_errors = 0
 
     for job, match, dedup_key in new_matches[:max_posts]:
-        if args.dry_run:
+        if dry_run:
             _print_match(job, match, "DRY-RUN")
             continue
 
@@ -264,10 +270,11 @@ def run(args: argparse.Namespace) -> int:
                 f"{job.get('company')} | {job.get('title')} | {job.get('location')}"
             )
         except Exception as exc:
+            delivery_errors += 1
             print(f"ERROR posting {job.get('title')}: {exc}", file=sys.stderr)
             log(f"POST_ERROR | {job.get('company')} | {job.get('title')} | {exc}")
 
-    if not args.dry_run:
+    if not dry_run:
         seeded_sources = set(state.get("seeded_sources", [])) | successful_source_keys
         state.update(
             {
@@ -277,6 +284,8 @@ def run(args: argparse.Namespace) -> int:
                 "last_fetched": len(fetched_jobs),
                 "last_matched": len(evaluated),
                 "last_posted": posted,
+                "last_source_errors": len(source_errors),
+                "last_delivery_errors": delivery_errors,
                 "seeded_sources": sorted(seeded_sources),
                 "state_schema": 2,
             }
@@ -287,19 +296,20 @@ def run(args: argparse.Namespace) -> int:
     print(f"Fetched:       {len(fetched_jobs)}")
     print(f"Profile match: {len(evaluated)}")
     print(f"New matches:   {len(new_matches)}")
-    print(f"Posted:        {posted if not args.dry_run else 0}")
+    print(f"Posted:        {posted}")
     print(f"Source errors: {len(source_errors)}")
+    print(f"Send errors:   {delivery_errors}")
     print(f"Science jobs:  {catalogued}")
     if newly_seeded_jobs:
         print(f"Seeded:        {newly_seeded_jobs}")
 
-    if not args.dry_run and os.getenv("POST_RUN_SUMMARY", "false").casefold() == "true":
+    if not dry_run and os.getenv("POST_RUN_SUMMARY", "false").casefold() == "true":
         post_status(
             f"Job notifier run complete: {len(fetched_jobs)} fetched, "
             f"{len(evaluated)} matched, {posted} posted, {len(source_errors)} source errors."
         )
 
-    return 0
+    return 1 if delivery_errors else 0
 
 
 def build_parser() -> argparse.ArgumentParser:

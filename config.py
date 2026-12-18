@@ -48,9 +48,20 @@ def validate_profile(profile: dict[str, Any]) -> None:
     if high_priority_score < minimum_score:
         raise ConfigError("high_priority_score must be >= minimum_score")
 
-    for key in ("exclude_doctoral_training", "exclude_experimental_roles"):
+    for key in ("exclude_doctoral_training", "exclude_experimental_roles", "require_molecular_relevance"):
         if key in profile and not isinstance(profile[key], bool):
             raise ConfigError(f"{key} must be a boolean")
+
+    for key in required - {"minimum_score", "high_priority_score", "location_mode"} | {
+        "background_terms", "molecular_relevance_terms", "priority_research_terms",
+    }:
+        if key in profile and (
+            not isinstance(profile[key], list)
+            or any(not isinstance(term, str) or not term.strip() for term in profile[key])
+        ):
+            raise ConfigError(f"{key} must be a list of non-empty strings")
+    if profile.get("require_molecular_relevance") and not profile.get("molecular_relevance_terms"):
+        raise ConfigError("require_molecular_relevance needs non-empty molecular_relevance_terms")
 
 
 def validate_companies(companies: list[dict[str, Any]]) -> None:

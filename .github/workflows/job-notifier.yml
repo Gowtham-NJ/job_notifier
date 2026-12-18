@@ -2,7 +2,7 @@ name: Gowtham Job Notifier
 
 on:
   schedule:
-    - cron: "17 */3 * * *"
+    - cron: "23 */3 * * *"
       timezone: "Europe/Prague"
   workflow_dispatch:
 
@@ -21,6 +21,7 @@ jobs:
       TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
       TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
       POST_RUN_SUMMARY: "false"
+      PYTHONUNBUFFERED: "1"
 
     steps:
       - name: Check out repository
@@ -33,12 +34,12 @@ jobs:
           cache: pip
 
       - name: Restore notifier state
-        uses: actions/cache@v4
+        uses: actions/cache/restore@v4
         with:
           path: |
             jobs.db
             bot_state.json
-          key: job-notifier-state-${{ github.run_id }}
+          key: job-notifier-state-${{ github.run_id }}-${{ github.run_attempt }}
           restore-keys: |
             job-notifier-state-
 
@@ -56,3 +57,13 @@ jobs:
 
       - name: Run notifier
         run: python main.py
+
+      # Preserve successful deliveries even if another source or send fails later.
+      - name: Save notifier state
+        if: always() && hashFiles('jobs.db', 'bot_state.json') != ''
+        uses: actions/cache/save@v4
+        with:
+          path: |
+            jobs.db
+            bot_state.json
+          key: job-notifier-state-${{ github.run_id }}-${{ github.run_attempt }}

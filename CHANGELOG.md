@@ -1,5 +1,15 @@
 # Changelog
 
+## 2026-12-18
+
+- Diagnose the disabled GitHub schedule; change the cron minute to reactivate it and document the 60-day inactivity limitation.
+- Refresh the tailored search around current postdoctoral and industry applications; prefer India alongside Europe while retaining worldwide opportunities.
+- Distinguish confirmed experience from methods the applicant wants to learn, and require molecular/materials relevance for generic programming roles.
+- Add CuspAI's public Ashby board, using the existing adapter and safe new-source seeding.
+- Report total collection outages and delivery failures with a non-zero exit status; preserve successful deliveries for subsequent retries.
+- Make sample runs unconditionally non-sending and keep previews free of database/state writes.
+- Add offline push/PR checks and save scheduled-run state even after a later failure.
+
 ## 2026-09-09
 
 - Reviewed all 19 distinct requested academic portals; added Science Careers and University Positions with structured detail parsing and documented unavailable/restricted sites.

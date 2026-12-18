@@ -6,14 +6,14 @@ The notifier fetches public job feeds and career APIs, scores each role against 
 
 ## What this version includes
 
-- **60 enabled sources** and 17 documented disabled sources.
-- Worldwide acceptance (`location_mode: "all"`) with Europe/UK and genuine remote roles receiving a ranking bonus.
-- Profile terms derived from Gowtham's CV: MD, DFT, QM/MM, electronic structure, charge transport, force-field parameterization, free-energy methods, Python/Fortran/C++, HPC, scientific software, structural bioinformatics, and atomistic ML.
+- **61 enabled sources** and 17 documented disabled sources.
+- Worldwide acceptance (`location_mode: "all"`) with India, Europe/UK and genuine remote roles receiving a ranking bonus. Other locations, including Japan, China, Singapore, North America and elsewhere, remain eligible.
+- Confirmed-background terms include GROMACS, CP2K, Gaussian, Quantum ESPRESSO, Python/Bash/Fortran, Git, HPC, MD, DFT, QM/MM, alchemical free energies, POD, Landauer/Marcus transport and the master's Gaussian TDDFT/MCTDH project. Separate search terms cover directions to learn, including MLIPs, coarse-graining, enhanced sampling, structural bioinformatics, quantum algorithms and catalysis; they do not claim prior expertise.
 - High-priority and standard matching; senior/principal positions remain visible but are capped at standard priority.
 - Hard exclusions for doctoral training and experimental duties in the tailored notifier, while retaining computational postdocs and roles requiring an existing PhD.
 - Cross-source duplicate collapsing based on company, title, and location.
 - Safe first-run and per-source seeding, preventing old jobs from flooding notification channels.
-- GitHub Actions execution every three hours in `Europe/Prague`.
+- GitHub Actions execution every three hours in `Europe/Prague`, plus offline checks on pushes and pull requests.
 - Telegram delivery by default, with optional Slack, Discord, ntfy, and Pushover fallbacks.
 - Fixture, filtering, database, and notification regression tests.
 
@@ -23,7 +23,7 @@ The notifier fetches public job feeds and career APIs, scores each role against 
 
 The code supports Greenhouse, Lever, Ashby, SmartRecruiters, Workday, Recruitee, and Workable.
 
-Configured target employers include Schrodinger, Isomorphic Labs, Google DeepMind, AQEMIA, Recursion, 1910 Genetics, SES AI, Eikon Therapeutics, Superluminal Medicines, Flagship Pioneering, QuEra, Genesis Molecular AI, Iambic Therapeutics, Relay Therapeutics, Bicycle Therapeutics, Output Biosciences, Proxima, and Topos Bio.
+Configured target employers include Schrodinger, Isomorphic Labs, Google DeepMind, AQEMIA, Recursion, 1910 Genetics, SES AI, Eikon Therapeutics, Superluminal Medicines, Flagship Pioneering, QuEra, CuspAI, Genesis Molecular AI, Iambic Therapeutics, Relay Therapeutics, Bicycle Therapeutics, Output Biosciences, Proxima, and Topos Bio.
 
 ### Specialist scientific and research-software sources
 
@@ -97,7 +97,7 @@ cp .env.example .env
 
 Create a Telegram bot with `@BotFather`, send the bot `/start`, then copy `.env.example` to `.env` and set `TELEGRAM_BOT_TOKEN` and the numeric `TELEGRAM_CHAT_ID`. Keep this file local; it is ignored by Git.
 
-Validate the files and the Telegram destination without sending a message:
+Validate the files without credentials, then check the configured Telegram destination without sending a message:
 
 ```bash
 python main.py --validate
@@ -248,7 +248,31 @@ Under **Repository → Settings → Secrets and variables → Actions**, add the
 
 The local `.env` is not uploaded to GitHub, so these repository secrets must be added separately. The workflow validates both secrets and confirms access to the destination chat before collecting jobs. Optional fallback environment variables supported by the Python code are documented in `.env.example`, but the default workflow intentionally injects only Telegram.
 
-The workflow runs at minute 17 every three hours in the Prague timezone. It restores `jobs.db` and `bot_state.json` from the Actions cache.
+The workflow runs at minute 23 every three hours in the Prague timezone. It restores `jobs.db` and `bot_state.json` from the Actions cache and saves state even if a later delivery fails. Failed deliveries remain eligible for retry; successfully recorded deliveries are retained. Cache expiry can still cause a fresh, silent seed run.
+
+## If alerts stop arriving
+
+GitHub automatically disables scheduled workflows in public repositories after 60 days without repository activity. Scheduled runs themselves do not prevent this. The December 2026 investigation found this repository's notifier disabled, with the last successful run on 8 November after the previous commit on 9 September.
+
+Check [Actions](https://github.com/Gowtham-NJ/job_notifier/actions/workflows/job-notifier.yml). Re-enable the workflow there or run:
+
+```bash
+gh workflow enable job-notifier.yml --repo Gowtham-NJ/job_notifier
+```
+
+GitHub also documents that a write-authorized commit changing the cron expression reactivates an inactive schedule; this repair changes minute 17 to minute 23 while preserving the three-hour interval. This is a restart, not a permanent exemption from GitHub's inactivity policy. See [GitHub schedule documentation](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows#schedule).
+
+Use **Run workflow** for an immediate collection after re-enabling. If its state cache has expired, the first run seeds current vacancies without sending old listings; subsequent runs alert on new matches. A green run with no notifications can therefore be expected during seeding or when nothing new qualifies.
+
+The collector now exits unsuccessfully if no source succeeds or any attempted job delivery fails. One failing source still does not prevent healthy sources from delivering. `run_log.txt` contains individual source and delivery errors. The persistent service reports failed catalogue refreshes through the same exit status.
+
+The separate **Notifier checks** workflow runs tests and configuration/sample validation without notification credentials or live delivery. Local sample runs are always previews, even if `--dry-run` is omitted, and previews create neither a database nor notifier state. A live dry-run previews all current matches, including jobs already seen by the notifier.
+
+## Matching priorities
+
+The tailored profile favours biomolecular MD, electron/charge transport and molecular junctions, DFT/QM/MM, excited-state and quantum dynamics, surface chemistry and computational materials. It also retains polymer/soft-matter, catalysis, MLIP data generation, applications-scientist and molecular-research-software opportunities. Senior scientific positions remain reviewable at standard priority; doctoral training, management and clearly experimental duties remain excluded.
+
+A molecular/electronic-structure/materials signal is required before generic programming or scientific-computing roles can qualify. This prevents Python, HPC and a broad software title alone from producing a high-priority alert. Search interests and confirmed skills are deliberately separate in `profile.json`; no start-date or salary filter is applied. These changes affect the original tailored notifier. They do not overwrite profiles that users have independently confirmed in the interactive bot.
 
 ## Safe upgrade behavior
 
