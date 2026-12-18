@@ -1,5 +1,27 @@
 # Portal Audit
 
+## Runner failures and worldwide expansion — 2026-12-18
+
+Evidence for failures below is the applicant's actual GitHub Actions log. Public pages were checked separately; access through a web reader does not prove that a GitHub runner can reach the same service.
+
+| Source | Decision | Evidence / limitation |
+| --- | --- | --- |
+| Google DeepMind | Replace obsolete Greenhouse adapter with official public careers-page collector | [Official careers](https://deepmind.google/careers/) now links to Google Careers. The old board returns 404. Only the first results page is collected: [robots.txt](https://www.google.com/robots.txt) disallows paginated results URLs. |
+| 1910 Genetics | Disable, retain manual link | [Rebranded careers page](https://www.1910.ai/careers) still links to the same Greenhouse board that returned 404. A working replacement API was not verified. |
+| EURAXESS | Disable | Runner receives 403 during pagination. Public page remains online; no supported replacement feed was verified. |
+| AcademicTransfer | Disable pending successful runner verification | Runner exhausts retries with “Network is unreachable”; the [public board](https://www.academictransfer.com/en/jobs/) is still online. |
+| Max Planck Society | Disable pending successful runner verification | Runner connection times out after retries; the [public board](https://www.mpg.de/jobboard) is still online. |
+| EMBL Workday | Disable, retain manual link | [Official careers page](https://www.embl.org/careers/) points to the same configured Workday site, but API discovery fails in the runner. No alternative endpoint was verified. Partner listings stay enabled. |
+| jobRxiv | Disable | Runner receives 403; no verified accessible feed replaces it. |
+
+New collectors/configurations cover [RIKEN](https://www.riken.jp/en/careers/openings/) and [OIST](https://www.oist.jp/careers) (Japan), [CSIRO](https://jobs.csiro.au/search/) (Australia), [UBC's postdoctoral board](https://www.postdocs.ubc.ca/careers) (Canada and external listings), [FAPESP](https://oportunidades.fapesp.br/) (Brazil), and [LLNL](https://www.llnl.gov/join-our-team/careers/find-your-job) (United States). The latter uses its existing public SmartRecruiters API with detail enrichment. The HTML collectors restrict allowed hosts and job paths, bound pagination and detail requests, read full job descriptions, skip withdrawn/explicitly closed vacancies and report missing markup or challenges as errors.
+
+New/changed sources require a **Public source audit** run from GitHub to confirm access in the production environment. Local outbound HTTP is unavailable in this session, so no claim of successful live collection is made from fixture tests. The workflow is read-only, needs no notification credentials and does not seed sources. Normal scheduled runs retain the existing safe new-source seeding behavior.
+
+Further candidates reviewed but not enabled: A*STAR (public search page did not expose verifiable listing content through available tools), KAUST (official list points to external Interfolio details requiring a separate verified collector), and the old Psi-k forum (archived/closed forum rather than a current verified feed). These are not counted as automated coverage. Existing global boards continue to provide cross-country coverage, including countries without a dedicated institutional source.
+
+The historical September audit below is retained for context; December decisions above supersede its enabled/disabled status.
+
 ## Requested portals — 2026-09-09
 
 The requested list contains 19 distinct portals: EURAXESS and Euraxess Jobs are the same source. Four were already enabled; Science Careers and University Positions are newly enabled. Every other requested portal is recorded in `companies.json` with a disabled reason. Status reflects the checks below, not a claim that all sites are collected.

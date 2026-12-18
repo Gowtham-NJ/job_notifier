@@ -13,9 +13,19 @@
   },
   {
     "company": "Google DeepMind",
-    "source_type": "greenhouse",
-    "token": "deepmind",
-    "enabled": true
+    "source_type": "public_board",
+    "url": "https://www.google.com/about/careers/applications/jobs/results?company=DeepMind&src=Online/Google+Website/deepmind",
+    "allowed_hosts": [
+      "www.google.com"
+    ],
+    "job_path_pattern": "/about/careers/applications/jobs/results/\\d+[^/]*/?",
+    "default_location": "",
+    "max_detail_pages": 20,
+    "max_listing_pages": 1,
+    "request_delay_seconds": 0.5,
+    "enabled": true,
+    "access_evidence_url": "https://deepmind.google/careers/",
+    "coverage_note": "Official DeepMind link now points to Google Careers. First results page only; robots.txt disallows paginated results URLs. Requires runner validation."
   },
   {
     "company": "AQEMIA",
@@ -33,7 +43,11 @@
     "company": "1910 Genetics",
     "source_type": "greenhouse",
     "token": "1910genetics",
-    "enabled": true
+    "enabled": false,
+    "disabled_reason": "The configured Greenhouse API returned HTTP 404 in the GitHub runner. The official rebranded careers page still links to that same unavailable board; no working replacement feed was verified.",
+    "manual_url": "https://www.1910.ai/careers",
+    "access_checked_at": "2026-12-18",
+    "access_evidence": "User-supplied GitHub Actions run log; official public pages checked separately."
   },
   {
     "company": "SES AI",
@@ -117,7 +131,11 @@
     "source_type": "euraxess",
     "url": "https://euraxess.ec.europa.eu/jobs/search",
     "pages": 5,
-    "enabled": true
+    "enabled": false,
+    "disabled_reason": "GitHub runner collection is blocked by HTTP 403 during pagination. No supported public replacement feed was verified; disabled rather than bypassing access controls.",
+    "manual_url": "https://euraxess.ec.europa.eu/jobs/search",
+    "access_checked_at": "2026-12-18",
+    "access_evidence": "User-supplied GitHub Actions run log; official public pages checked separately."
   },
   {
     "company": "AcademicTransfer",
@@ -131,7 +149,11 @@
       "https://www.academictransfer.com/en/jobs/?q=scientific+computing"
     ],
     "max_detail_pages": 80,
-    "enabled": true
+    "enabled": false,
+    "disabled_reason": "The GitHub runner cannot reach the host after retries (Network is unreachable). The public site is still online, but unattended collection could not be repaired from this environment.",
+    "manual_url": "https://www.academictransfer.com/en/jobs/",
+    "access_checked_at": "2026-12-18",
+    "access_evidence": "User-supplied GitHub Actions run log; official public pages checked separately."
   },
   {
     "company": "jobs.ac.uk",
@@ -232,7 +254,11 @@
     "source_type": "max_planck",
     "url": "https://www.mpg.de/jobboard",
     "max_detail_pages": 100,
-    "enabled": true
+    "enabled": false,
+    "disabled_reason": "Repeated connection timeouts in the GitHub runner despite existing retries. The public board is still online; disabled from automated collection pending successful runner verification.",
+    "manual_url": "https://www.mpg.de/jobboard",
+    "access_checked_at": "2026-12-18",
+    "access_evidence": "User-supplied GitHub Actions run log; official public pages checked separately."
   },
   {
     "company": "Leibniz Association",
@@ -245,7 +271,11 @@
     "company": "EMBL",
     "source_type": "workday",
     "token": "https://embl.wd103.myworkdayjobs.com/EMBL",
-    "enabled": true
+    "enabled": false,
+    "disabled_reason": "Public careers page still points to the configured Workday site, but its API is unavailable to the existing collector. No verified replacement endpoint was found.",
+    "manual_url": "https://www.embl.org/careers/",
+    "access_checked_at": "2026-12-18",
+    "access_evidence": "User-supplied GitHub Actions run log; official public pages checked separately."
   },
   {
     "company": "CERN",
@@ -393,7 +423,11 @@
       "https://jobrxiv.org/job-tag/chemistry/",
       "https://jobrxiv.org/job-category/bioinfo/"
     ],
-    "enabled": true
+    "enabled": false,
+    "disabled_reason": "The GitHub runner receives HTTP 403. No supported accessible replacement feed was verified; disabled rather than bypassing the block.",
+    "manual_url": "https://jobrxiv.org/",
+    "access_checked_at": "2026-12-18",
+    "access_evidence": "User-supplied GitHub Actions run log; official public pages checked separately."
   },
   {
     "company": "Jobicy Remote",
@@ -581,5 +615,92 @@
     "source_type": "ashby",
     "token": "cuspai",
     "enabled": true
+  },
+  {
+    "company": "RIKEN",
+    "source_type": "public_board",
+    "url": "https://www.riken.jp/en/careers/openings/",
+    "allowed_hosts": [
+      "www.riken.jp"
+    ],
+    "job_path_pattern": "/en/careers/researchers/\\d+_\\d+/index\\.html",
+    "default_location": "Japan",
+    "max_detail_pages": 30,
+    "max_listing_pages": 2,
+    "request_delay_seconds": 0.5,
+    "enabled": true,
+    "coverage_note": "Researcher vacancies on the first two listing pages, with full vacancy details; scientifically relevant lab cards are prioritised."
+  },
+  {
+    "company": "OIST",
+    "source_type": "public_board",
+    "url": "https://www.oist.jp/careers",
+    "allowed_hosts": [
+      "www.oist.jp"
+    ],
+    "job_path_pattern": "/careers/[^/?]+/?",
+    "default_location": "Okinawa, Japan",
+    "max_detail_pages": 30,
+    "max_listing_pages": 2,
+    "request_delay_seconds": 0.5,
+    "enabled": true
+  },
+  {
+    "company": "CSIRO",
+    "source_type": "public_board",
+    "url": "https://jobs.csiro.au/search/",
+    "allowed_hosts": [
+      "jobs.csiro.au"
+    ],
+    "job_path_pattern": "/job/[^/]+/\\d+/?",
+    "default_location": "Australia",
+    "max_detail_pages": 30,
+    "max_listing_pages": 2,
+    "request_delay_seconds": 0.5,
+    "enabled": true
+  },
+  {
+    "company": "UBC Postdoctoral Fellows Office",
+    "source_type": "public_board",
+    "url": "https://www.postdocs.ubc.ca/careers",
+    "allowed_hosts": [
+      "www.postdocs.ubc.ca"
+    ],
+    "job_path_pattern": "/positions/\\d+/?",
+    "default_location": "",
+    "max_detail_pages": 30,
+    "max_listing_pages": 2,
+    "request_delay_seconds": 0.5,
+    "enabled": true,
+    "coverage_note": "Official board includes positions at UBC and other institutions. No blanket Canada location is assigned to external listings."
+  },
+  {
+    "company": "FAPESP Opportunities",
+    "source_type": "public_board",
+    "url": "https://oportunidades.fapesp.br/",
+    "allowed_hosts": [
+      "oportunidades.fapesp.br",
+      "fapesp.br",
+      "www.fapesp.br"
+    ],
+    "job_path_pattern": "/(?:oportunidades/)?[^/]+/\\d+/?",
+    "default_location": "Brazil",
+    "max_detail_pages": 30,
+    "max_listing_pages": 2,
+    "request_delay_seconds": 0.5,
+    "enabled": true,
+    "required_card_pattern": "p[oó]s[ -]?doutorado|post[ -]?doctoral|postdoc",
+    "coverage_note": "Only cards explicitly labelled postdoctoral are collected; English and Portuguese detail text is retained.",
+    "title_prefix": "Postdoctoral fellowship — "
+  },
+  {
+    "company": "Lawrence Livermore National Laboratory",
+    "source_type": "smartrecruiters",
+    "token": "LLNL",
+    "include_details": true,
+    "max_detail_pages": 40,
+    "enabled": true,
+    "access_evidence_url": "https://www.llnl.gov/join-our-team/careers/find-your-job",
+    "coverage_note": "Full job-ad sections are read for relevant scientific titles so required methods and experimental duties can be assessed."
   }
 ]

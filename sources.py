@@ -367,10 +367,13 @@ def _slugify(value: str) -> str:
     return re.sub(r"-+", "-", re.sub(r"[^a-z0-9]+", "-", value.casefold())).strip("-")
 
 
-def fetch_smartrecruiters_jobs(token: str, company: str) -> list[dict[str, str]]:
+def fetch_smartrecruiters_jobs(
+    token: str, company: str, *, include_details: bool = False, max_details: int = 40,
+) -> list[dict[str, str]]:
     jobs: list[dict[str, str]] = []
     offset = 0
     limit = 100
+    detail_count = 0
 
     while len(jobs) < MAX_JOBS_PER_SOURCE:
         url = f"https://api.smartrecruiters.com/v1/companies/{token}/postings"
@@ -396,7 +399,26 @@ def fetch_smartrecruiters_jobs(token: str, company: str) -> list[dict[str, str]]
             job_url = item.get("postingUrl") or item.get("applyUrl")
             if not job_url and job_id:
                 job_url = f"https://jobs.smartrecruiters.com/{token}/{job_id}-{_slugify(title)}"
-            jobs.append(_job(company, title, location, job_url, "", "smartrecruiters"))
+            description = ""
+            if include_details and _discovery_relevant(title, company):
+                if detail_count >= max_details or not job_id:
+                    continue
+                detail_count += 1
+                detail = SESSION.get(
+                    f"https://api.smartrecruiters.com/v1/companies/{token}/postings/{job_id}",
+                    timeout=30,
+                )
+                if detail.status_code in {404, 410}:
+                    continue
+                detail.raise_for_status()
+                sections = (detail.json().get("jobAd") or {}).get("sections") or {}
+                description = " ".join(
+                    clean_text(section.get("text"))
+                    for section in sections.values() if isinstance(section, dict)
+                )
+                if not description:
+                    raise ValueError(f"{company}: missing SmartRecruiters vacancy details for {job_id}")
+            jobs.append(_job(company, title, location, job_url, description, "smartrecruiters"))
 
         if len(postings) < limit:
             break
@@ -1708,11 +1730,19 @@ def fetch_jobs(source: dict[str, Any]) -> list[dict[str, str]]:
     if source_type == "workable":
         return fetch_workable_jobs(source["token"], company)
     if source_type == "smartrecruiters":
-        return fetch_smartrecruiters_jobs(source["token"], company)
+        return fetch_smartrecruiters_jobs(
+            source["token"], company,
+            include_details=source.get("include_details", False),
+            max_details=int(source.get("max_detail_pages", 40)),
+        )
     if source_type == "workday":
         return fetch_workday_jobs(source["token"], company)
     if source_type == "rss":
         return fetch_rss_jobs(source["url"], company)
+    if source_type == "public_board":
+        from public_boards import fetch_public_board_jobs
+
+        return fetch_public_board_jobs(source, company)
     if source_type in {"sciencecareers", "universitypositions"}:
         from academic_portals import fetch_sciencecareers_jobs, fetch_universitypositions_jobs
 

@@ -1,5 +1,13 @@
 # Changelog
 
+## 2026-12-18 — source repair and worldwide coverage
+
+- Replace DeepMind's obsolete Greenhouse feed with its official Google Careers destination, without crawling disallowed pagination.
+- Disable six broken/inaccessible sources with runner evidence and manual links; retain their adapters for a future verified repair.
+- Add official RIKEN, OIST, CSIRO, UBC, FAPESP and LLNL collection; enrich relevant LLNL vacancies with full SmartRecruiters job-ad sections.
+- Add bounded official-page collectors with host/path restrictions, structured/detail text, withdrawal handling and explicit challenge detection.
+- Add a credential-free, read-only source-health CLI and GitHub workflow to verify availability in the production runner.
+
 ## 2026-12-18 — follow-up
 
 - Upgrade checkout, Python setup and cache actions to Node 24 versions.

@@ -6,7 +6,7 @@ The notifier fetches public job feeds and career APIs, scores each role against 
 
 ## What this version includes
 
-- **61 enabled sources** and 17 documented disabled sources.
+- **61 enabled sources** and 23 documented disabled sources.
 - Worldwide acceptance (`location_mode: "all"`) with no country or regional ranking preference. Relevant jobs in Asia, Europe, North America, South America, Africa and Oceania are eligible; unknown locations are retained. Genuine remote roles can receive a work-mode bonus.
 - Confirmed-background terms include GROMACS, CP2K, Gaussian, Quantum ESPRESSO, Python/Bash/Fortran, Git, HPC, MD, DFT, QM/MM, alchemical free energies, POD, Landauer/Marcus transport and the master's Gaussian TDDFT/MCTDH project. Separate search terms cover directions to learn, including MLIPs, coarse-graining, enhanced sampling, structural bioinformatics and catalysis; they do not claim prior expertise.
 - High-priority and standard matching; senior/principal positions remain visible but are capped at standard priority.
@@ -23,7 +23,7 @@ The notifier fetches public job feeds and career APIs, scores each role against 
 
 The code supports Greenhouse, Lever, Ashby, SmartRecruiters, Workday, Recruitee, and Workable.
 
-Configured target employers include Schrodinger, Isomorphic Labs, Google DeepMind, AQEMIA, Recursion, 1910 Genetics, SES AI, Eikon Therapeutics, Superluminal Medicines, Flagship Pioneering, QuEra, CuspAI, Genesis Molecular AI, Iambic Therapeutics, Relay Therapeutics, Bicycle Therapeutics, Output Biosciences, Proxima, and Topos Bio.
+Configured target employers include Schrodinger, Isomorphic Labs, AQEMIA, Recursion, SES AI, Eikon Therapeutics, Superluminal Medicines, Flagship Pioneering, QuEra, CuspAI, Genesis Molecular AI, Iambic Therapeutics, Relay Therapeutics, Bicycle Therapeutics, Output Biosciences, Proxima, and Topos Bio.
 
 ### Specialist scientific and research-software sources
 
@@ -36,28 +36,35 @@ Configured target employers include Schrodinger, Isomorphic Labs, Google DeepMin
 - US-RSE Jobs
 - Society of Research Software Engineering
 - ISCB Career Center
-- jobRxiv chemistry and bioinformatics listings
 - MathJobs relevant computational listings
 - AcademicKeys Science and Engineering RSS feeds
 - Science Careers keyword RSS feeds, enriched with full structured vacancy details
 
 ### Broad academic and institutional sources
 
-- EURAXESS
-- AcademicTransfer
 - AcademicJobsOnline
 - jobs.ac.uk
 - Jobbnorge
 - ResearchJobs.cz
 - Arbeitnow Europe
-- Max Planck Society
 - Leibniz Association
 - Inria
-- EMBL and EMBL partner opportunities
+- EMBL partner opportunities
 - CERN
 - University Positions public keyword listings and structured vacancy details
 
 The September 2026 review covers all 19 distinct portals in the requested list (EURAXESS was listed twice). See [the portal audit](PORTAL_AUDIT.md#requested-portals--2026-09-09) for each site's status and evidence. Newly enabled portals are seeded automatically before they can send alerts.
+
+### Additional official international boards
+
+- Google DeepMind: follows its current official link to Google Careers; bounded to the first results page because Google disallows paginated result crawling.
+- RIKEN and OIST: researcher/postdoctoral vacancies in Japan, with full vacancy descriptions.
+- CSIRO: Australia's national science agency, using its public career board.
+- UBC Postdoctoral Fellows Office: Canadian and external postdoctoral listings; external positions are not automatically labelled as being in Canada.
+- FAPESP: Brazilian research opportunities explicitly marked postdoctoral, retaining English and Portuguese vacancy text.
+- Lawrence Livermore National Laboratory: public SmartRecruiters listings with full descriptions for relevant scientific titles.
+
+These supplement worldwide specialist boards and company feeds; they do not make any country exhaustive. Scientific relevance, rather than country, determines ranking.
 
 ### University RSS feeds
 
@@ -71,6 +78,14 @@ Lund, KTH, Uppsala, Stockholm, Umeå, Jönköping, Karolinska Institutet, Oulu, 
 Remotive is implemented but disabled because its public API recommends a lower polling frequency than the main three-hour workflow. It can be enabled in a separate six-hour workflow.
 
 ## Disabled sources
+
+The December 2026 runner audit removed these six sources from active collection while retaining their configuration and manual links:
+
+- 1910 Genetics: its configured Greenhouse board returns 404; the official rebranded company page still points to it.
+- EURAXESS and jobRxiv: the runner receives 403 access denials; no access-control workaround is attempted.
+- AcademicTransfer and Max Planck Society: runner network errors/timeouts persist despite existing retries. Their public sites remain online, so these are collection failures, not evidence that the organisations stopped recruiting.
+- EMBL Workday: the official link is unchanged, but the collector cannot use its API. EMBL partner opportunities remain enabled separately.
+
 
 - ScholarshipDB and FindAPostDoc: repeated HTTP 403 responses from the server environment.
 - Nature Careers: automated access to relevant job paths is disallowed by its robots policy.
@@ -297,13 +312,24 @@ The tailored profile enables `exclude_doctoral_training` and `exclude_experiment
 
 The interactive `/jobs` command and daily digests apply the same checks to existing catalogue rows. Doctoral training is excluded unless a user's target roles explicitly request it. Experimental roles are excluded for users whose science fields or target roles request computational or theoretical work; other users can still receive experimental science jobs. No database reset or migration is needed, and stored profiles, catalogue rows, and delivery history are preserved.
 
+## Checking source health
+
+The **Public source audit** workflow checks every enabled source in GitHub's runner when source configuration/code changes, or when started manually. It needs no Telegram secrets, sends no messages and does not change the database or notifier state. Its run summary reports fetched jobs, profile matches and errors separately. A source with no current jobs is a valid zero result; a challenge page without recognized listings fails visibly.
+
+```bash
+python audit_sources.py
+python audit_sources.py --company RIKEN --company CSIRO --report /tmp/source-audit.json
+```
+
+A source being enabled means an adapter/configuration is present; use the latest successful audit as evidence of runner availability. Local fixture tests alone do not establish live access. Access denials are not bypassed; broken sources can be disabled with a reason in `companies.json`.
+
 ## Adding sources
 
 Edit `companies.json`. Supported source types include:
 
 ```text
 greenhouse, lever, ashby, smartrecruiters, workday,
-recruitee, workable, rss, euraxess, academictransfer,
+recruitee, workable, rss, public_board, euraxess, academictransfer,
 academicjobsonline, jobs_ac_uk, jobbnorge, arbeitnow,
 researchjobs_cz, ccl, charmm_gui, molssi, cecam, iscb,
 society_rse, max_planck, leibniz, inria, tyc,

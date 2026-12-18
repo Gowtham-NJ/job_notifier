@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+import re
 from pathlib import Path
 from typing import Any
 
@@ -67,6 +68,7 @@ def validate_profile(profile: dict[str, Any]) -> None:
 def validate_companies(companies: list[dict[str, Any]]) -> None:
     token_sources = {"greenhouse", "lever", "ashby", "recruitee", "workable", "smartrecruiters", "workday"}
     url_sources = {
+        "public_board",
         "rss",
         "sciencecareers",
         "universitypositions",
@@ -124,6 +126,28 @@ def validate_companies(companies: list[dict[str, Any]]) -> None:
             raise ConfigError(
                 f"Restricted source {company} must remain disabled; set \"enabled\": false"
             )
+
+        if source_type == "public_board":
+            hosts = source.get("allowed_hosts")
+            if not isinstance(hosts, list) or not hosts or any(
+                not isinstance(host, str) or not re.fullmatch(r"[a-zA-Z0-9.-]+", host)
+                for host in hosts
+            ):
+                raise ConfigError(f"Source {company} requires allowed_hosts")
+            if not isinstance(source.get("job_path_pattern"), str) or not source["job_path_pattern"]:
+                raise ConfigError(f"Source {company} requires job_path_pattern")
+            try:
+                re.compile(source["job_path_pattern"])
+                if source.get("required_card_pattern"):
+                    re.compile(source["required_card_pattern"])
+            except re.error as exc:
+                raise ConfigError(f"Invalid public-board pattern for {company}: {exc}") from exc
+            pages = source.get("max_listing_pages", 1)
+            if type(pages) is not int or not 1 <= pages <= 10:
+                raise ConfigError(f"Source {company} max_listing_pages must be from 1 to 10")
+            delay = source.get("request_delay_seconds", 0.25)
+            if not isinstance(delay, (int, float)) or not 0.25 <= delay <= 10:
+                raise ConfigError(f"Source {company} request_delay_seconds must be from 0.25 to 10")
 
         if "max_detail_pages" in source:
             value = source["max_detail_pages"]
