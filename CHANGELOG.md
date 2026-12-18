@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-12-18 — follow-up
+
+- Upgrade checkout, Python setup and cache actions to Node 24 versions.
+- Remove India/Europe location bonuses; treat relevant roles in every country equally and retain unknown locations.
+- Add bounded retries and actionable, credential-safe errors for the read-only Telegram preflight. Invalid credentials still fail validation.
+- Add worldwide ranking and Telegram authentication, chat-access, retry and redaction regression cases.
+
 ## 2026-12-18
 
 - Diagnose the disabled GitHub schedule; change the cron minute to reactivate it and document the 60-day inactivity limitation.

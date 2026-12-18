@@ -83,7 +83,10 @@ def validate_telegram_config() -> tuple[str, str]:
     chat_id = _value("TELEGRAM_CHAT_ID")
     missing = [name for name, value in (("TELEGRAM_BOT_TOKEN", token), ("TELEGRAM_CHAT_ID", chat_id)) if not value]
     if missing:
-        raise ValueError(f"Missing required Telegram configuration: {', '.join(missing)}")
+        raise ValueError(
+            f"Missing required Telegram configuration: {', '.join(missing)}. "
+            "Set these in GitHub Settings > Secrets and variables > Actions, or local .env."
+        )
     if not re.fullmatch(r"\d+:[A-Za-z0-9_-]+", token):
         raise ValueError("TELEGRAM_BOT_TOKEN does not look like a BotFather token")
     if not re.fullmatch(r"-?\d+", chat_id):
@@ -91,27 +94,70 @@ def validate_telegram_config() -> tuple[str, str]:
     return token, chat_id
 
 
+def _telegram_validation_hint(method: str, code: int) -> str:
+    if method == "getMe" and code in {401, 404}:
+        return (
+            "Check TELEGRAM_BOT_TOKEN in GitHub Settings > Secrets and variables > Actions "
+            "(or local .env). Use the current BotFather token; revoked tokens must be replaced."
+        )
+    if method == "getChat" and code in {400, 403, 404}:
+        return (
+            "Check TELEGRAM_CHAT_ID. For a private chat, open the bot, unblock it if necessary "
+            "and send /start. For a group or channel, add the bot and use that chat's numeric ID."
+        )
+    return "Check Telegram connectivity and rerun the workflow."
+
+
+def _telegram_validation_request(
+    method: str, token: str, params: dict[str, str] | None = None,
+) -> dict[str, Any]:
+    """Read-only Telegram preflight with retries and credential-safe diagnostics."""
+    last_error = "unknown error"
+    for attempt in range(3):
+        delay = 2 * (attempt + 1)
+        try:
+            response = requests.get(
+                f"{TELEGRAM_API_ROOT}/bot{token}/{method}", params=params, timeout=20,
+            )
+        except requests.RequestException as exc:
+            last_error = _safe_error(exc)
+        else:
+            try:
+                data = response.json()
+            except ValueError:
+                data = None
+            if not isinstance(data, dict):
+                last_error = f"Telegram {method} returned a non-JSON response (HTTP {response.status_code})"
+                if response.status_code not in TRANSIENT_STATUS:
+                    raise RuntimeError(last_error) from None
+            else:
+                code = data.get("error_code") or response.status_code
+                description = _safe_error(data.get("description") or "request rejected")
+                if 200 <= response.status_code < 300 and data.get("ok") is True:
+                    return data
+                last_error = f"Telegram {method} failed (HTTP {response.status_code}): {description}"
+                if response.status_code not in TRANSIENT_STATUS and code not in TRANSIENT_STATUS:
+                    raise RuntimeError(
+                        last_error + ". " + _telegram_validation_hint(method, code)
+                    ) from None
+                retry_after = (data.get("parameters") or {}).get("retry_after", 0)
+                if isinstance(retry_after, (int, float)) and retry_after > 0:
+                    if retry_after > 30:
+                        raise RuntimeError(last_error + f". Retry after {retry_after} seconds.") from None
+                    delay = max(delay, retry_after)
+        if attempt < 2:
+            time.sleep(delay)
+    raise RuntimeError(
+        f"Telegram {method} validation failed after 3 attempts: {last_error}. "
+        "Check Telegram connectivity and rerun the workflow."
+    ) from None
+
+
 def validate_telegram_connection() -> str:
     """Verify the bot token and destination chat without sending a message."""
     token, chat_id = validate_telegram_config()
-    try:
-        bot_response = requests.get(f"{TELEGRAM_API_ROOT}/bot{token}/getMe", timeout=20)
-        bot_response.raise_for_status()
-    except requests.RequestException as exc:
-        raise RuntimeError(f"Could not validate Telegram bot: {_safe_error(exc)}") from None
-    bot_data = bot_response.json()
-    if not bot_data.get("ok"):
-        raise RuntimeError(f"Telegram rejected the bot token: {bot_data.get('description', 'unknown error')}")
-    try:
-        chat_response = requests.get(
-            f"{TELEGRAM_API_ROOT}/bot{token}/getChat", params={"chat_id": chat_id}, timeout=20
-        )
-        chat_response.raise_for_status()
-    except requests.RequestException as exc:
-        raise RuntimeError(f"Could not access the Telegram chat: {_safe_error(exc)}") from None
-    chat_data = chat_response.json()
-    if not chat_data.get("ok"):
-        raise RuntimeError(f"Telegram rejected the chat ID: {chat_data.get('description', 'unknown error')}")
+    bot_data = _telegram_validation_request("getMe", token)
+    _telegram_validation_request("getChat", token, {"chat_id": chat_id})
     username = bot_data.get("result", {}).get("username") or "configured bot"
     return f"Telegram configuration valid for @{username} and chat {chat_id}."
 

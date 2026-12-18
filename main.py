@@ -348,3 +348,6 @@ if __name__ == "__main__":
     except ConfigError as exc:
         print(f"Configuration error: {exc}", file=sys.stderr)
         raise SystemExit(2) from exc
+    except (ValueError, RuntimeError) as exc:
+        print(f"Notifier error: {exc}", file=sys.stderr)
+        raise SystemExit(1) from None

@@ -25,16 +25,16 @@ jobs:
 
     steps:
       - name: Check out repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v6
 
       - name: Set up Python
-        uses: actions/setup-python@v5
+        uses: actions/setup-python@v6
         with:
           python-version: "3.12"
           cache: pip
 
       - name: Restore notifier state
-        uses: actions/cache/restore@v4
+        uses: actions/cache/restore@v5
         with:
           path: |
             jobs.db
@@ -61,7 +61,7 @@ jobs:
       # Preserve successful deliveries even if another source or send fails later.
       - name: Save notifier state
         if: always() && hashFiles('jobs.db', 'bot_state.json') != ''
-        uses: actions/cache/save@v4
+        uses: actions/cache/save@v5
         with:
           path: |
             jobs.db

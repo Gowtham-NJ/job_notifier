@@ -46,12 +46,19 @@ class CurrentPreferenceTests(unittest.TestCase):
             with self.subTest(title=title):
                 self.assertFalse(evaluate_job(dict(title=title, description=description), PROFILE).matched)
 
-    def test_india_gets_location_bonus_without_excluding_other_countries(self):
+    def test_worldwide_locations_have_equal_scores(self):
         job = dict(title='Computational Chemist', description='DFT, GROMACS and molecular dynamics.')
-        india = evaluate_job(dict(job, location='Bengaluru, India'), PROFILE)
-        usa = evaluate_job(dict(job, location='Boston, USA'), PROFILE)
-        self.assertTrue(usa.matched)
-        self.assertEqual(india.score, usa.score + 2)
+        expected_score = evaluate_job(dict(job, location=''), PROFILE).score
+        for location in (
+            'Bengaluru, India', 'Berlin, Germany', 'Boston, USA', 'Toronto, Canada',
+            'Tokyo, Japan', 'Guangzhou, China', 'Singapore', 'Sydney, Australia',
+            'Auckland, New Zealand', 'Sao Paulo, Brazil', 'Cape Town, South Africa',
+            'Nairobi, Kenya', 'Santiago, Chile', 'Riyadh, Saudi Arabia', 'Seoul, South Korea',
+        ):
+            with self.subTest(location=location):
+                match = evaluate_job(dict(job, location=location), PROFILE)
+                self.assertTrue(match.matched)
+                self.assertEqual(match.score, expected_score)
 
     def test_learning_interests_are_not_recorded_as_confirmed_skills(self):
         self.assertIn('kinetic monte carlo', PROFILE['method_terms'])

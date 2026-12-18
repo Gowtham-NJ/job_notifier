@@ -7,13 +7,13 @@ The notifier fetches public job feeds and career APIs, scores each role against 
 ## What this version includes
 
 - **61 enabled sources** and 17 documented disabled sources.
-- Worldwide acceptance (`location_mode: "all"`) with India, Europe/UK and genuine remote roles receiving a ranking bonus. Other locations, including Japan, China, Singapore, North America and elsewhere, remain eligible.
-- Confirmed-background terms include GROMACS, CP2K, Gaussian, Quantum ESPRESSO, Python/Bash/Fortran, Git, HPC, MD, DFT, QM/MM, alchemical free energies, POD, Landauer/Marcus transport and the master's Gaussian TDDFT/MCTDH project. Separate search terms cover directions to learn, including MLIPs, coarse-graining, enhanced sampling, structural bioinformatics, quantum algorithms and catalysis; they do not claim prior expertise.
+- Worldwide acceptance (`location_mode: "all"`) with no country or regional ranking preference. Relevant jobs in Asia, Europe, North America, South America, Africa and Oceania are eligible; unknown locations are retained. Genuine remote roles can receive a work-mode bonus.
+- Confirmed-background terms include GROMACS, CP2K, Gaussian, Quantum ESPRESSO, Python/Bash/Fortran, Git, HPC, MD, DFT, QM/MM, alchemical free energies, POD, Landauer/Marcus transport and the master's Gaussian TDDFT/MCTDH project. Separate search terms cover directions to learn, including MLIPs, coarse-graining, enhanced sampling, structural bioinformatics and catalysis; they do not claim prior expertise.
 - High-priority and standard matching; senior/principal positions remain visible but are capped at standard priority.
 - Hard exclusions for doctoral training and experimental duties in the tailored notifier, while retaining computational postdocs and roles requiring an existing PhD.
 - Cross-source duplicate collapsing based on company, title, and location.
 - Safe first-run and per-source seeding, preventing old jobs from flooding notification channels.
-- GitHub Actions execution every three hours in `Europe/Prague`, plus offline checks on pushes and pull requests.
+- GitHub Actions execution every three hours in `Europe/Prague`, plus offline checks on pushes and pull requests. The scheduler timezone does not restrict job locations. Workflow actions use Node 24.
 - Telegram delivery by default, with optional Slack, Discord, ntfy, and Pushover fallbacks.
 - Fixture, filtering, database, and notification regression tests.
 
@@ -268,7 +268,22 @@ The collector now exits unsuccessfully if no source succeeds or any attempted jo
 
 The separate **Notifier checks** workflow runs tests and configuration/sample validation without notification credentials or live delivery. Local sample runs are always previews, even if `--dry-run` is omitted, and previews create neither a database nor notifier state. A live dry-run previews all current matches, including jobs already seen by the notifier.
 
+### Telegram preflight failures
+
+The Node 20 deprecation warning is separate from a failure in **Validate Telegram destination**. The workflows now use Node 24 actions (`checkout@v6`, `setup-python@v6`, `cache/restore@v5` and `cache/save@v5`).
+
+The Telegram check sends no message. It checks `getMe` and `getChat`, retries temporary connection/server failures, and preserves Telegram's error description without exposing the token:
+
+- **Missing configuration:** add repository Actions secrets named exactly `TELEGRAM_BOT_TOKEN` and `TELEGRAM_CHAT_ID`. A local `.env` is not uploaded to GitHub.
+- **Unauthorized / invalid token:** replace the repository token secret with the current BotFather token.
+- **Chat not found / forbidden:** check the numeric chat ID. Open the bot and send `/start` in a private chat; unblock it if needed. Add it to the intended group/channel before checking that destination.
+- **Connection/server failure:** the check retries up to three times. If the service remains unavailable, the job fails visibly and can be rerun.
+
+An invalid token or inaccessible chat cannot be repaired by upgrading Node or skipping validation. Expand the failed step to obtain its actual error; `exit code 1` alone does not identify the cause.
+
 ## Matching priorities
+
+Every country is accepted and the tailored profile has an empty `preferred_location_terms` list, so there is no country bonus. Global specialist boards and company feeds provide worldwide coverage; the regional university sources supplement them. This does not guarantee that every vacancy worldwide is indexed.
 
 The tailored profile favours biomolecular MD, electron/charge transport and molecular junctions, DFT/QM/MM, excited-state and quantum dynamics, surface chemistry and computational materials. It also retains polymer/soft-matter, catalysis, MLIP data generation, applications-scientist and molecular-research-software opportunities. Senior scientific positions remain reviewable at standard priority; doctoral training, management and clearly experimental duties remain excluded.
 
