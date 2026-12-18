@@ -31,6 +31,16 @@ def source(**extra):
 class PublicBoardTests(unittest.TestCase):
     @patch('public_boards.time.sleep')
     @patch('public_boards._get_soup')
+    def test_generic_recruitment_heading_does_not_replace_taiwan_job_title(self, get, sleep):
+        get.side_effect = [html('<a href="/en/recruitment_content/53/12237">Postdoctoral Fellow in Computational Biophysics</a>'),
+            html('<main><h1>Recruitment</h1><p>Postdoctoral Fellow in Computational Biophysics. Develop molecular dynamics and QM/MM calculations of proteins using GROMACS and Python.</p></main>')]
+        spec = dict(source(), job_path_pattern=r'/en/recruitment_content/\d+/\d+', default_location='Taiwan')
+        jobs = fetch_public_board_jobs(spec, 'Academia Sinica')
+        self.assertEqual(jobs[0]['title'], 'Postdoctoral Fellow in Computational Biophysics')
+        self.assertEqual(jobs[0]['location'], 'Taiwan')
+
+    @patch('public_boards.time.sleep')
+    @patch('public_boards._get_soup')
     def test_deduplicates_tracking_links_and_uses_full_structured_details(self, get, sleep):
         get.side_effect = [html('<a href="/jobs/1?utm=first">Postdoc</a><a href="/jobs/1?utm=second">Postdoc</a><a href="https://untrusted.example/jobs/2">Postdoc</a>'), detail()]
         spec = source()

@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-18 — regional coverage and immediate digest
+
+- Add direct HKU and Academia Sinica collection for Hong Kong and Taiwan; document direct-source gaps for mainland China and Korea instead of implying complete country coverage.
+- Add an explicit manual current-matches digest, including previously seeded vacancies, without resetting or changing seen-job history.
+- Explain why successful initialization/new-source seeding and quiet runs can produce no Telegram messages.
+
 ## 2026-12-18 — source repair and worldwide coverage
 
 - Replace DeepMind's obsolete Greenhouse feed with its official Google Careers destination, without crawling disallowed pagination.

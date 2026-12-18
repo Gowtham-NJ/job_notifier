@@ -111,3 +111,25 @@ class RunHealthTests(unittest.TestCase):
             self.assertEqual(main.run(self.args), 0)
             connection.assert_not_called()
         self.assertFalse(self.database.exists())
+
+    def test_current_digest_includes_seen_jobs_without_changing_history(self):
+        self.initialized_state()
+        job = self.job()
+        db.init_db()
+        db.save_job(job, db.make_dedup_key(job), 20, 'high')
+        original_state = self.state.read_bytes()
+        original_database = self.database.read_bytes()
+        self.args.send_current_digest = True
+        with patch('main.fetch_jobs', return_value=[job]), patch('main.post_status') as status:
+            self.assertEqual(main.run(self.args), 0)
+            status.assert_called_once()
+            self.assertIn(job['url'], status.call_args.args[0])
+        self.post.assert_not_called()
+        self.assertEqual(self.state.read_bytes(), original_state)
+        self.assertEqual(self.database.read_bytes(), original_database)
+
+    def test_current_digest_cannot_be_combined_with_preview(self):
+        self.args.send_current_digest = True
+        self.args.dry_run = True
+        with self.assertRaises(main.ConfigError):
+            main.run(self.args)

@@ -702,5 +702,35 @@
     "enabled": true,
     "access_evidence_url": "https://www.llnl.gov/join-our-team/careers/find-your-job",
     "coverage_note": "Full job-ad sections are read for relevant scientific titles so required methods and experimental duties can be assessed."
+  },
+  {
+    "company": "University of Hong Kong",
+    "source_type": "public_board",
+    "url": "https://jobs.hku.hk/jobs/search",
+    "allowed_hosts": [
+      "jobs.hku.hk"
+    ],
+    "job_path_pattern": "/(?:en/)?jobs/(?!search/?$)[^/]+/?",
+    "default_location": "Hong Kong",
+    "max_detail_pages": 40,
+    "max_listing_pages": 3,
+    "request_delay_seconds": 0.5,
+    "enabled": true,
+    "coverage_note": "Official HKU vacancies, including research and postdoctoral roles. Bounded listing pages and full vacancy descriptions; runner verification required."
+  },
+  {
+    "company": "Academia Sinica",
+    "source_type": "public_board",
+    "url": "https://www.sinica.edu.tw/en/recruitment/53?Datas_Query.workType=2",
+    "allowed_hosts": [
+      "www.sinica.edu.tw"
+    ],
+    "job_path_pattern": "/en/recruitment_content/\\d+/\\d+/?",
+    "default_location": "Taiwan",
+    "max_detail_pages": 40,
+    "max_listing_pages": 3,
+    "request_delay_seconds": 0.5,
+    "enabled": true,
+    "coverage_note": "Official postdoctoral recruitment listing. English/bilingual detail text retained; runner verification required."
   }
 ]

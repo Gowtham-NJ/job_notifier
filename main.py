@@ -99,8 +99,11 @@ def _seed_jobs(
 
 def run(args: argparse.Namespace) -> int:
     catalog_only = getattr(args, "catalog_only", False)
+    current_digest = getattr(args, "send_current_digest", False)
     # Samples are previews even when --dry-run was omitted.
     dry_run = args.dry_run or bool(args.sample)
+    if current_digest and (catalog_only or dry_run):
+        raise ConfigError("--send-current-digest cannot be combined with previews or --catalog-only")
     if catalog_only and (args.dry_run or args.sample):
         raise ConfigError("--catalog-only cannot be combined with --dry-run or --sample")
     profile = load_json(args.profile)
@@ -121,7 +124,7 @@ def run(args: argparse.Namespace) -> int:
         print(validate_telegram_connection())
         return 0
 
-    if not dry_run:
+    if not dry_run and not current_digest:
         init_db()
     state = load_state()
     source_errors: list[str] = []
@@ -155,7 +158,7 @@ def run(args: argparse.Namespace) -> int:
             print("ERROR: No job source succeeded; notifier state was not advanced.", file=sys.stderr)
             return 1
 
-    persist_catalog = catalog_only or not dry_run
+    persist_catalog = (catalog_only or not dry_run) and not current_digest
     catalogued = catalog_science_jobs(fetched_jobs, persist=persist_catalog)
     if persist_catalog:
         print(f"Science catalogue: stored or refreshed {catalogued} jobs")
@@ -186,6 +189,28 @@ def run(args: argparse.Namespace) -> int:
             item[0].get("title", ""),
         )
     )
+
+    if current_digest:
+        lines = [
+            "Current matching vacancies — snapshot",
+            "Includes existing matches; this does not change notification history.",
+        ]
+        if not evaluated:
+            lines.append("Collection completed, but no vacancies matched the current profile.")
+        for number, (job, match, _) in enumerate(evaluated[:5], 1):
+            entry = (
+                f"\n{number}. {clean_text(job.get('title'))[:160]}\n"
+                f"{clean_text(job.get('company'))[:80]} | {clean_text(job.get('location'))[:80]}\n"
+                f"{job.get('url', '')}"
+            )
+            if len("\n".join(lines)) + len(entry) > 3900:
+                break
+            lines.append(entry)
+        if source_errors:
+            lines.append(f"\n{len(source_errors)} source(s) failed; coverage is partial.")
+        post_status("\n".join(lines))
+        print("Sent one current-matches digest; notification history was not changed.")
+        return 0
 
     now = dt.datetime.now(dt.timezone.utc).isoformat()
     initial_mode = profile.get("initial_run_mode", "seed")
@@ -334,6 +359,10 @@ def build_parser() -> argparse.ArgumentParser:
         help="Post matching jobs on the first real run instead of seeding them",
     )
     parser.add_argument("--max-posts", type=int, help="Override max_posts_per_run")
+    parser.add_argument(
+        "--send-current-digest", action="store_true",
+        help="Send one snapshot of up to five current matches, including previously seen jobs, without changing seen-job history",
+    )
     parser.add_argument(
         "--catalog-only",
         action="store_true",

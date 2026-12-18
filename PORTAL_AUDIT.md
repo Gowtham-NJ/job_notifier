@@ -1,5 +1,11 @@
 # Portal Audit
 
+## Requested regional coverage — 2026-12-18
+
+Add [HKU's current official careers board](https://jobs.hku.hk/jobs/search) (Hong Kong) and [Academia Sinica postdoctoral recruitment](https://www.sinica.edu.tw/en/recruitment/53?Datas_Query.workType=2) (Taiwan), using full English/bilingual vacancy descriptions. HKU now uses `/jobs/...` and `/en/jobs/...` detail routes; Sinica uses `/en/recruitment_content/<category>/<id>`. These configurations require the production source audit before claiming live collection.
+
+Mainland China and South Korea remain eligible through worldwide feeds, but direct institutional collection is not yet complete. Westlake's central listing did not provide readable vacancy links through the available tools. KIAS computational-science/AI calls inspected were already past their October/November 2026 deadlines, and the linked application system requires consent; no attempt is made to bypass it or alert these expired calls as new positions. This is a documented coverage gap, not an assertion of full regional indexing.
+
 ## Runner failures and worldwide expansion — 2026-12-18
 
 Evidence for failures below is the applicant's actual GitHub Actions log. Public pages were checked separately; access through a web reader does not prove that a GitHub runner can reach the same service.

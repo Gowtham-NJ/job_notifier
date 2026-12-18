@@ -15,7 +15,7 @@ from filters import clean_text
 _EMPTY = re.compile(r'no (?:current |open |matching |available )?(?:jobs|positions|vacancies|results)|no opportunities|0 results|0 vacancies', re.I)
 _CLOSED = re.compile(r'applications are now closed|(?:this )?(?:position|vacancy) (?:has been filled|is closed)|no longer accepting applications|job (?:is )?no longer available|(?:job|vacancy) not found', re.I)
 _RESEARCH = re.compile(r'computational|molecular|atomistic|chemistry|biophysics|quantum|electronic structure|materials|protein|simulation|modelling|modeling|bioinformatics', re.I)
-_GENERIC_TITLE = re.compile(r'^(?:learn more|view (?:job|details)|apply(?: now)?|read more|search jobs|careers|job details|job search)$', re.I)
+_GENERIC_TITLE = re.compile(r'^(?:learn more|view (?:job|details)|apply(?: now)?|read more|search jobs|careers|job details|job search|recruitment|career opportunities|job openings|search page)$', re.I)
 
 
 def _card(anchor: Tag) -> tuple[str, str]:

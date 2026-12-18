@@ -6,7 +6,7 @@ The notifier fetches public job feeds and career APIs, scores each role against 
 
 ## What this version includes
 
-- **61 enabled sources** and 23 documented disabled sources.
+- **63 enabled sources** and 23 documented disabled sources.
 - Worldwide acceptance (`location_mode: "all"`) with no country or regional ranking preference. Relevant jobs in Asia, Europe, North America, South America, Africa and Oceania are eligible; unknown locations are retained. Genuine remote roles can receive a work-mode bonus.
 - Confirmed-background terms include GROMACS, CP2K, Gaussian, Quantum ESPRESSO, Python/Bash/Fortran, Git, HPC, MD, DFT, QM/MM, alchemical free energies, POD, Landauer/Marcus transport and the master's Gaussian TDDFT/MCTDH project. Separate search terms cover directions to learn, including MLIPs, coarse-graining, enhanced sampling, structural bioinformatics and catalysis; they do not claim prior expertise.
 - High-priority and standard matching; senior/principal positions remain visible but are capped at standard priority.
@@ -59,12 +59,29 @@ The September 2026 review covers all 19 distinct portals in the requested list (
 
 - Google DeepMind: follows its current official link to Google Careers; bounded to the first results page because Google disallows paginated result crawling.
 - RIKEN and OIST: researcher/postdoctoral vacancies in Japan, with full vacancy descriptions.
+- University of Hong Kong: official research/postdoctoral vacancies.
+- Academia Sinica: official postdoctoral recruitment in Taiwan, retaining English/bilingual details.
 - CSIRO: Australia's national science agency, using its public career board.
 - UBC Postdoctoral Fellows Office: Canadian and external postdoctoral listings; external positions are not automatically labelled as being in Canada.
 - FAPESP: Brazilian research opportunities explicitly marked postdoctoral, retaining English and Portuguese vacancy text.
 - Lawrence Livermore National Laboratory: public SmartRecruiters listings with full descriptions for relevant scientific titles.
 
 These supplement worldwide specialist boards and company feeds; they do not make any country exhaustive. Scientific relevance, rather than country, determines ranking.
+
+### Regional coverage and remaining gaps
+
+All countries are accepted with equal geographic ranking. Dedicated collection and worldwide eligibility are separate:
+
+| Region | Current sources / limitation |
+| --- | --- |
+| Mainland China | Worldwide CCL, Science Careers, AcademicJobsOnline and company feeds can supply listings. A reliable dedicated institutional collector is still a gap; Westlake's central careers index was not readable through available tools. |
+| South Korea | Worldwide feeds remain eligible. Direct recruitment collection is still a gap: the KIAS public calls inspected had October/November 2026 deadlines and its application portal requires a consent step; these old calls are not labelled as fresh vacancies. |
+| Hong Kong | New HKU official collector; production access must be confirmed by the source audit. |
+| Taiwan | New Academia Sinica official collector; production access must be confirmed by the source audit. |
+| Canada | UBC's board and global academic/company feeds. |
+| South America | Dedicated FAPESP coverage in Brazil plus worldwide boards; no claim of dedicated coverage for every South American country. |
+| Japan / Australia | RIKEN, OIST / CSIRO, supplemented by global boards. |
+| Other countries | Global boards and worldwide company feeds; countries without a dedicated collector are not excluded. |
 
 ### University RSS feeds
 
@@ -311,6 +328,20 @@ On the first real run, current matches are stored without being posted. When sou
 The tailored profile enables `exclude_doctoral_training` and `exclude_experimental_roles` (both default to `true`). These exclusions run before scoring: doctoral researchers, Ph.D. positions, studentships, enrolment requirements, and clearly experimental or wet-lab duties cannot qualify through unrelated computational keywords. Existing-PhD requirements, postdoctoral fellowships, experimental collaborators, and computational analysis of experimental data remain eligible. These are text-based rules; listings that omit their duties can still need review.
 
 The interactive `/jobs` command and daily digests apply the same checks to existing catalogue rows. Doctoral training is excluded unless a user's target roles explicitly request it. Experimental roles are excluded for users whose science fields or target roles request computational or theoretical work; other users can still receive experimental science jobs. No database reset or migration is needed, and stored profiles, catalogue rows, and delivery history are preserved.
+
+### No Telegram messages after a successful run
+
+Initialization and newly added sources deliberately seed existing vacancies without sending them. Normal runs send only genuinely new matches, and `POST_RUN_SUMMARY` is disabled by default. Silence can therefore be expected even when collection is working.
+
+To receive a snapshot now without deleting state or re-sending the entire backlog, open **Actions → Gowtham Job Notifier → Run workflow** and tick **Send one Telegram snapshot of current matches, including previously seen jobs**. This fetches current vacancies and sends one message containing up to five matches. It does not change seen-job history or source-seeding state. The default unchecked workflow continues the normal new-job alerts.
+
+Equivalent local command, with Telegram credentials configured:
+
+```bash
+python main.py --send-current-digest
+```
+
+For diagnosis, expand **Run notifier** and copy its final `Run summary` lines (or initialization/seeding message). The **Save notifier state** and **Post job cleanup** steps only confirm state storage and cleanup; they do not show delivery counts.
 
 ## Checking source health
 
