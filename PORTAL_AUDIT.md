@@ -1,5 +1,13 @@
 # Portal Audit
 
+## Local live-run follow-up — 2026-12-19
+
+The user ran the collector from their own Terminal. RIKEN (20), OIST (19), CSIRO (30), UBC (5), FAPESP (30), LLNL (197) and Academia Sinica (12) returned vacancies. These are observed local counts, not guaranteed future counts or evidence of GitHub runner access.
+
+DeepMind returned no recognizable vacancy links to the HTTP parser; both AcademicKeys feeds returned 403. These three sources are disabled. HKU failed on an administrative vacancy detail response; its collector now filters research-relevant titles before fetching details and preserves healthy results when isolated detail responses are incomplete. It still fails visibly on access challenges or when all attempted details are unusable.
+
+The final Telegram error was missing local credentials, not a collection failure. An interactive local setup helper now validates and privately saves the token/destination, and the snapshot command fails before collecting jobs when credentials are absent.
+
 ## Requested regional coverage — 2026-12-18
 
 Add [HKU's current official careers board](https://jobs.hku.hk/jobs/search) (Hong Kong) and [Academia Sinica postdoctoral recruitment](https://www.sinica.edu.tw/en/recruitment/53?Datas_Query.workType=2) (Taiwan), using full English/bilingual vacancy descriptions. HKU now uses `/jobs/...` and `/en/jobs/...` detail routes; Sinica uses `/en/recruitment_content/<category>/<id>`. These configurations require the production source audit before claiming live collection.

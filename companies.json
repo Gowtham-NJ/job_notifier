@@ -23,9 +23,12 @@
     "max_detail_pages": 20,
     "max_listing_pages": 1,
     "request_delay_seconds": 0.5,
-    "enabled": true,
+    "enabled": false,
     "access_evidence_url": "https://deepmind.google/careers/",
-    "coverage_note": "Official DeepMind link now points to Google Careers. First results page only; robots.txt disallows paginated results URLs. Requires runner validation."
+    "coverage_note": "Official DeepMind link now points to Google Careers. First results page only; robots.txt disallows paginated results URLs. Requires runner validation.",
+    "access_checked_at": "2026-12-19",
+    "access_evidence": "User-supplied local live collection log.",
+    "disabled_reason": "Official Google Careers page does not expose recognized vacancy links to the HTTP collector. Disabled rather than treating a dynamic or changed page as an empty board."
   },
   {
     "company": "AQEMIA",
@@ -401,13 +404,19 @@
     "company": "AcademicKeys Sciences",
     "source_type": "rss",
     "url": "https://sciences.academickeys.com/rss",
-    "enabled": true
+    "enabled": false,
+    "access_checked_at": "2026-12-19",
+    "access_evidence": "User-supplied local live collection log.",
+    "disabled_reason": "Public RSS feed returns HTTP 403 during local live collection. Disabled; access controls are not bypassed."
   },
   {
     "company": "AcademicKeys Engineering",
     "source_type": "rss",
     "url": "https://engineering.academickeys.com/rss",
-    "enabled": true
+    "enabled": false,
+    "access_checked_at": "2026-12-19",
+    "access_evidence": "User-supplied local live collection log.",
+    "disabled_reason": "Public RSS feed returns HTTP 403 during local live collection. Disabled; access controls are not bypassed."
   },
   {
     "company": "MathJobs",
@@ -716,7 +725,8 @@
     "max_listing_pages": 3,
     "request_delay_seconds": 0.5,
     "enabled": true,
-    "coverage_note": "Official HKU vacancies, including research and postdoctoral roles. Bounded listing pages and full vacancy descriptions; runner verification required."
+    "coverage_note": "Official HKU vacancies, including research and postdoctoral roles. Bounded listing pages and full vacancy descriptions; runner verification required.",
+    "required_title_pattern": "post[ -]?doc|research|scientist|computational|molecular|chemistry|biophysics"
   },
   {
     "company": "Academia Sinica",

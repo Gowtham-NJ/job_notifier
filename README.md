@@ -6,7 +6,7 @@ The notifier fetches public job feeds and career APIs, scores each role against 
 
 ## What this version includes
 
-- **63 enabled sources** and 23 documented disabled sources.
+- **60 enabled sources** and 26 documented disabled sources.
 - Worldwide acceptance (`location_mode: "all"`) with no country or regional ranking preference. Relevant jobs in Asia, Europe, North America, South America, Africa and Oceania are eligible; unknown locations are retained. Genuine remote roles can receive a work-mode bonus.
 - Confirmed-background terms include GROMACS, CP2K, Gaussian, Quantum ESPRESSO, Python/Bash/Fortran, Git, HPC, MD, DFT, QM/MM, alchemical free energies, POD, Landauer/Marcus transport and the master's Gaussian TDDFT/MCTDH project. Separate search terms cover directions to learn, including MLIPs, coarse-graining, enhanced sampling, structural bioinformatics and catalysis; they do not claim prior expertise.
 - High-priority and standard matching; senior/principal positions remain visible but are capped at standard priority.
@@ -37,7 +37,6 @@ Configured target employers include Schrodinger, Isomorphic Labs, AQEMIA, Recurs
 - Society of Research Software Engineering
 - ISCB Career Center
 - MathJobs relevant computational listings
-- AcademicKeys Science and Engineering RSS feeds
 - Science Careers keyword RSS feeds, enriched with full structured vacancy details
 
 ### Broad academic and institutional sources
@@ -57,7 +56,6 @@ The September 2026 review covers all 19 distinct portals in the requested list (
 
 ### Additional official international boards
 
-- Google DeepMind: follows its current official link to Google Careers; bounded to the first results page because Google disallows paginated result crawling.
 - RIKEN and OIST: researcher/postdoctoral vacancies in Japan, with full vacancy descriptions.
 - University of Hong Kong: official research/postdoctoral vacancies.
 - Academia Sinica: official postdoctoral recruitment in Taiwan, retaining English/bilingual details.
@@ -96,6 +94,9 @@ Remotive is implemented but disabled because its public API recommends a lower p
 
 ## Disabled sources
 
+A subsequent local live run on 19 December also found DeepMind's public page unavailable to the HTTP parser and HTTP 403 responses from both AcademicKeys RSS feeds. All three are now disabled. HKU collection is restricted to research-relevant titles; incomplete detail responses are reported and skipped when other valid vacancies remain. Explicit access challenges still stop the source. These decisions supersede the earlier experimental integration notes.
+
+
 The December 2026 runner audit removed these six sources from active collection while retaining their configuration and manual links:
 
 - 1910 Genetics: its configured Greenhouse board returns 404; the official rebranded company page still points to it.
@@ -127,7 +128,15 @@ python -m pip install -r requirements.txt
 cp .env.example .env
 ```
 
-Create a Telegram bot with `@BotFather`, send the bot `/start`, then copy `.env.example` to `.env` and set `TELEGRAM_BOT_TOKEN` and the numeric `TELEGRAM_CHAT_ID`. Keep this file local; it is ignored by Git.
+Create a Telegram bot with `@BotFather`, then configure this machine privately:
+
+```bash
+.venv/bin/python setup_telegram.py
+```
+
+The setup prompts for a hidden token and the numeric chat ID. Leave the chat ID blank to inspect recent chats after sending `/start` to the bot, then explicitly select the intended destination. It validates the bot/chat without sending a message and saves only valid credentials in the ignored local `.env`, with owner-only file permissions. Existing unrelated `.env` settings are preserved. GitHub Actions secrets are separate and are never downloaded to your laptop automatically. If a separate bot service consumes updates, enter the numeric chat ID manually instead.
+
+You can also copy `.env.example` to `.env` and fill in `TELEGRAM_BOT_TOKEN` and `TELEGRAM_CHAT_ID` yourself.
 
 Validate the files without credentials, then check the configured Telegram destination without sending a message:
 
@@ -333,7 +342,7 @@ The interactive `/jobs` command and daily digests apply the same checks to exist
 
 Initialization and newly added sources deliberately seed existing vacancies without sending them. Normal runs send only genuinely new matches, and `POST_RUN_SUMMARY` is disabled by default. Silence can therefore be expected even when collection is working.
 
-To receive a snapshot now without deleting state or re-sending the entire backlog, open **Actions → Gowtham Job Notifier → Run workflow** and tick **Send one Telegram snapshot of current matches, including previously seen jobs**. This fetches current vacancies and sends one message containing up to five matches. It does not change seen-job history or source-seeding state. The default unchecked workflow continues the normal new-job alerts.
+To receive a snapshot now without deleting state or re-sending the entire backlog, open **Actions → Gowtham Job Notifier → Run workflow** and tick **Send one Telegram snapshot of current matches, including previously seen jobs**. This checks local credential configuration before collecting vacancies and sends one message containing up to five matches. It does not change seen-job history or source-seeding state. The default unchecked workflow continues the normal new-job alerts.
 
 There is also a standalone **Send current matches to Telegram** workflow with no inputs. It runs manually or once when its workflow file is changed on `main`; normal notifier and source-audit runs do not trigger it.
 

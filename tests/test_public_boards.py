@@ -31,6 +31,26 @@ def source(**extra):
 class PublicBoardTests(unittest.TestCase):
     @patch('public_boards.time.sleep')
     @patch('public_boards._get_soup')
+    def test_research_title_filter_skips_administrative_details(self, get, sleep):
+        get.side_effect = [html('<a href="/jobs/1">Programme Manager in Geography</a><a href="/jobs/2">Post-doctoral Fellow in Chemistry</a>'), detail()]
+        jobs = fetch_public_board_jobs(source(required_title_pattern=r'post[ -]?doc|research'), 'HKU')
+        self.assertEqual(len(jobs), 1)
+        self.assertEqual(get.call_count, 2)
+        self.assertEqual(get.call_args_list[1].args[0], 'https://example.org/jobs/2')
+
+    @patch('public_boards.time.sleep')
+    @patch('public_boards._get_soup')
+    def test_incomplete_detail_preserves_other_jobs_but_challenges_still_fail(self, get, sleep):
+        listing = html('<a href="/jobs/1">Postdoc in Chemistry</a><a href="/jobs/2">Postdoc in Chemistry</a>')
+        get.side_effect = [listing, html('<main>Loading</main>'), detail()]
+        jobs = fetch_public_board_jobs(source(), 'HKU')
+        self.assertEqual(len(jobs), 1)
+        get.side_effect = [listing, html('<main>Access denied</main>')]
+        with self.assertRaisesRegex(ValueError, 'access challenge'):
+            fetch_public_board_jobs(source(), 'HKU')
+
+    @patch('public_boards.time.sleep')
+    @patch('public_boards._get_soup')
     def test_generic_recruitment_heading_does_not_replace_taiwan_job_title(self, get, sleep):
         get.side_effect = [html('<a href="/en/recruitment_content/53/12237">Postdoctoral Fellow in Computational Biophysics</a>'),
             html('<main><h1>Recruitment</h1><p>Postdoctoral Fellow in Computational Biophysics. Develop molecular dynamics and QM/MM calculations of proteins using GROMACS and Python.</p></main>')]

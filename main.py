@@ -13,7 +13,7 @@ from catalog import catalog_science_jobs
 from config import ConfigError, load_json, validate_companies, validate_profile
 from db import init_db, job_exists, make_dedup_key, save_job
 from filters import MatchResult, clean_text, evaluate_job
-from notifiers import post_job, post_status, validate_telegram_connection
+from notifiers import post_job, post_status, validate_telegram_config, validate_telegram_connection
 from sources import fetch_jobs
 
 STATE_PATH = Path("bot_state.json")
@@ -123,6 +123,9 @@ def run(args: argparse.Namespace) -> int:
     if getattr(args, "check_telegram", False):
         print(validate_telegram_connection())
         return 0
+
+    if current_digest:
+        validate_telegram_config()
 
     if not dry_run and not current_digest:
         init_db()

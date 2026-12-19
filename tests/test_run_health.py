@@ -120,7 +120,7 @@ class RunHealthTests(unittest.TestCase):
         original_state = self.state.read_bytes()
         original_database = self.database.read_bytes()
         self.args.send_current_digest = True
-        with patch('main.fetch_jobs', return_value=[job]), patch('main.post_status') as status:
+        with patch('main.fetch_jobs', return_value=[job]), patch('main.post_status') as status, patch('main.validate_telegram_config'):
             self.assertEqual(main.run(self.args), 0)
             status.assert_called_once()
             self.assertIn(job['url'], status.call_args.args[0])
@@ -133,3 +133,11 @@ class RunHealthTests(unittest.TestCase):
         self.args.dry_run = True
         with self.assertRaises(main.ConfigError):
             main.run(self.args)
+
+    def test_current_digest_without_credentials_fails_before_collection(self):
+        self.args.send_current_digest = True
+        with patch('main.validate_telegram_config', side_effect=ValueError('Missing Telegram credentials')), patch('main.fetch_jobs') as fetch:
+            with self.assertRaisesRegex(ValueError, 'Missing Telegram'):
+                main.run(self.args)
+            fetch.assert_not_called()
+        self.assertFalse(self.database.exists())

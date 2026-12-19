@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-12-19
+
+- Add private interactive local Telegram setup with optional chat-ID discovery and explicit destination selection.
+- Fail the current-matches digest before network collection if Telegram credentials are absent.
+- Disable DeepMind and both AcademicKeys feeds following the user's local live-run failures.
+- Restrict HKU discovery to research titles and retain valid vacancies after isolated incomplete detail responses; preserve explicit access-denial failures.
+
 ## 2026-12-18 — regional coverage and immediate digest
 
 - Add direct HKU and Academia Sinica collection for Hong Kong and Taiwan; document direct-source gaps for mainland China and Korea instead of implying complete country coverage.

@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import re
+import sys
 import time
 from typing import Any
 from urllib.parse import urljoin, urlsplit, urlunsplit
@@ -66,6 +67,7 @@ def fetch_public_board_jobs(source: dict[str, Any], company: str) -> list[dict[s
     listing_limit = int(source.get('max_listing_pages', 1))
     delay = float(source.get('request_delay_seconds', 0.25))
     required = source.get('required_card_pattern')
+    required_title = source.get('required_title_pattern')
     candidates: dict[str, tuple[str, str]] = {}
     visited: set[str] = set()
     for start in source.get('urls') or [source['url']]:
@@ -86,6 +88,8 @@ def fetch_public_board_jobs(source: dict[str, Any], company: str) -> list[dict[s
                     continue
                 recognized += 1
                 title, card = _card(anchor)
+                if required_title and not re.search(required_title, title, re.I):
+                    continue
                 if required and not re.search(required, f'{title} {card}', re.I):
                     continue
                 if not title or _GENERIC_TITLE.fullmatch(title):
@@ -101,6 +105,7 @@ def fetch_public_board_jobs(source: dict[str, Any], company: str) -> list[dict[s
     # For bounded collections, read scientifically relevant cards first.
     ordered = sorted(candidates.items(), key=lambda item: not bool(_RESEARCH.search(' '.join(item[1]))))
     jobs = []
+    missing_details = []
     for url, (title, card) in ordered[:limit]:
         time.sleep(delay)
         try:
@@ -122,8 +127,11 @@ def fetch_public_board_jobs(source: dict[str, Any], company: str) -> list[dict[s
                 raise ValueError(f'{company}: missing vacancy description at {url}')
             jobs.append(structured)
         else:
-            if len(text) < 80 or re.search(r'verify (?:that )?you are human|access denied|checking your browser', text, re.I):
+            if re.search(r'verify (?:that )?you are human|access denied|checking your browser', text, re.I):
                 raise ValueError(f'{company}: missing vacancy details or access challenge at {url}')
+            if len(text) < 80:
+                missing_details.append(url)
+                continue
             heading = soup.find('h1')
             heading_title = clean_text(heading.get_text(' ', strip=True)) if heading else ''
             if heading_title and not _GENERIC_TITLE.fullmatch(heading_title):
@@ -131,4 +139,8 @@ def fetch_public_board_jobs(source: dict[str, Any], company: str) -> list[dict[s
             jobs.append(_job(company, title, source.get('default_location', ''), url, text, 'public_board'))
         if source.get('title_prefix'):
             jobs[-1]['title'] = source['title_prefix'] + jobs[-1]['title']
+    if missing_details:
+        if not jobs:
+            raise ValueError(f'{company}: missing vacancy details on all {len(missing_details)} attempted detail pages')
+        print(f'WARNING: {company}: retained {len(jobs)} vacancies; {len(missing_details)} detail pages were incomplete (partial coverage).', file=sys.stderr)
     return jobs

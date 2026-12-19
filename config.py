@@ -140,6 +140,8 @@ def validate_companies(companies: list[dict[str, Any]]) -> None:
                 re.compile(source["job_path_pattern"])
                 if source.get("required_card_pattern"):
                     re.compile(source["required_card_pattern"])
+                if source.get("required_title_pattern"):
+                    re.compile(source["required_title_pattern"])
             except re.error as exc:
                 raise ConfigError(f"Invalid public-board pattern for {company}: {exc}") from exc
             pages = source.get("max_listing_pages", 1)
