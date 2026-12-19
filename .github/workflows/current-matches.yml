@@ -1,0 +1,40 @@
+name: Send current matches to Telegram
+
+on:
+  workflow_dispatch:
+  # A change to this file requests a single snapshot through an authenticated push.
+  push:
+    branches: [main]
+    paths:
+      - .github/workflows/current-matches.yml
+
+permissions:
+  contents: read
+
+concurrency:
+  group: current-matches-digest
+  cancel-in-progress: false
+
+jobs:
+  digest:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+      TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+      PYTHONUNBUFFERED: "1"
+      POST_RUN_SUMMARY: "false"
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+          cache: pip
+      - name: Install dependencies
+        run: python -m pip install -r requirements.txt
+      - name: Validate configuration
+        run: python main.py --validate
+      - name: Validate Telegram destination
+        run: python main.py --check-telegram
+      - name: Send one current-matches snapshot
+        run: python main.py --send-current-digest

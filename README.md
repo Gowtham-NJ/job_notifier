@@ -335,6 +335,8 @@ Initialization and newly added sources deliberately seed existing vacancies with
 
 To receive a snapshot now without deleting state or re-sending the entire backlog, open **Actions → Gowtham Job Notifier → Run workflow** and tick **Send one Telegram snapshot of current matches, including previously seen jobs**. This fetches current vacancies and sends one message containing up to five matches. It does not change seen-job history or source-seeding state. The default unchecked workflow continues the normal new-job alerts.
 
+There is also a standalone **Send current matches to Telegram** workflow with no inputs. It runs manually or once when its workflow file is changed on `main`; normal notifier and source-audit runs do not trigger it.
+
 Equivalent local command, with Telegram credentials configured:
 
 ```bash
